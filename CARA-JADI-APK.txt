@@ -1,0 +1,17 @@
+CARA MENJADIKAN APK (PWABuilder)
+
+1. Buat repository baru di GitHub, "stock-herbal" (Public).
+2. Upload semua file di folder ini: index.html, manifest.json, sw.js, icon-192.png, icon-512.png.
+3. Settings > Pages > Source: "Deploy from a branch", branch main, folder / (root) > Save.
+   Tunggu 1-2 menit, alamatnya: https://sentaraakupunktur.github.io/stock-herbal/
+4. Buka alamat itu di HP, pastikan aplikasinya jalan.
+5. Buka https://www.pwabuilder.com, tempel alamat tadi, klik Start.
+6. Package For Stores > Android > Generate Package. Unduh zip, di dalamnya ada file .apk.
+   (Untuk Huawei/HarmonyOS, centang opsi fallback WebView seperti sebelumnya.)
+7. Pasang APK di HP.
+
+PENTING SOAL DATA
+- Data tersimpan di HP masing-masing (offline), tidak di internet.
+- Menu Lainnya > "Unduh cadangan" seminggu sekali, simpan filenya di Drive/WhatsApp.
+- Ganti HP / pasang ulang: Lainnya > "Pulihkan dari file cadangan".
+- Kalau update aplikasi, ganti angka 'stok-herbal-v1' di sw.js jadi v2, v3, dst.

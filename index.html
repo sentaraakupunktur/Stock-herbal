@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Stok Obat Herbal</title>
+<meta name="claude:search" content="Aplikasi pencatat stok obat herbal untuk ponsel. Pengguna menambah produk dengan harga modal, harga jual dan stok minimum, lalu mencatat barang masuk, penjualan dan pemakaian per terapis. Beranda menampilkan tabel stok, nilai stok, omzet, untung dan biaya pemakaian. Mirip aplikasi kasir atau inventori toko kecil berwarna hijau daun.">
+<meta name="theme-color" content="#1f5e3b">
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f8f4,#0f1712);--card:light-dark(#fff,#18231c);--ink:light-dark(#14231a,#e8f0ea);--mut:light-dark(#5b6b60,#9db0a3);--line:light-dark(#dde6df,#26352b);--leaf:#1f5e3b;--leaf2:light-dark(#2f7d50,#5fbf87);--acc:#e8892b;--blue:light-dark(#2d6fb0,#7fb6ea);--red:light-dark(#c0392b,#ff7b6b);--soft:light-dark(#e7f1ea,#1d2e23)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+button,input,select,textarea{font:inherit;color:inherit}
+input,select,textarea{width:100%;font-size:16px;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);min-height:44px}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--leaf2);outline-offset:1px}
+.btn{min-height:44px;padding:10px 16px;border-radius:10px;border:0;background:var(--leaf);color:#fff;font-weight:600;cursor:pointer}
+.btn.ghost{background:var(--soft);color:var(--ink)}.btn.warn{background:var(--red);color:#fff}
+.wrap{max-width:820px;margin:0 auto;padding:0 16px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body class="home">
+
+<style>
+header{background:var(--leaf);color:#fff;padding:calc(18px + env(safe-area-inset-top)) 0 18px}
+body.home header{padding-bottom:56px}
+header h1{margin:0;font-size:30px;line-height:1.05;font-weight:800}
+header p{margin:4px 0 0;opacity:.85;font-size:15px}
+.stk{background:var(--card);border-radius:14px;box-shadow:0 2px 10px #0001;margin-top:-40px;overflow:hidden}
+.stk table{width:100%;border-collapse:collapse;font-size:14px}
+.stk th{text-align:right;font-size:12px;color:var(--mut);font-weight:600;padding:10px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+.stk td{text-align:right;padding:9px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+.stk th:first-child,.stk td:first-child{text-align:left;white-space:normal;padding-left:14px;min-width:9em}
+.stk th:last-child,.stk td:last-child{padding-right:14px}
+.stk tbody tr{cursor:pointer}.stk tbody tr:hover{background:var(--soft)}
+.stk td.s{font-weight:800}.stk tr.low td.s{color:var(--red)}
+.stk tfoot td{font-weight:800;border:0;background:var(--soft)}
+@media(max-width:600px){.stk th:nth-child(5),.stk td:nth-child(5){display:none}.stk td,.stk th{padding-inline:6px}.stk th:first-child,.stk td:first-child{min-width:7em;padding-left:12px}}
+.hero{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.stat{background:var(--card);border-radius:14px;padding:14px}
+.stat b{display:block;font-size:21px;line-height:1.15;font-weight:800;overflow-wrap:anywhere}
+.stat span{font-size:13px;color:var(--mut)}
+.stat.hl b{color:var(--leaf2)}.stat.bl b{color:var(--blue)}
+@media(min-width:640px){.hero{grid-template-columns:repeat(4,minmax(0,1fr))}}
+</style>
+<header><div class="wrap"><h1 id="ttl">Stok Obat Herbal</h1><p id="sub">Catat stok, modal dan untung dalam satu tempat</p></div></header>
+
+<style>
+section.v{display:none;padding:16px 0}section.v.on{display:block}
+#v-home{padding-top:0}
+h2{font-size:20px;margin:22px 0 10px;font-weight:800}
+.alert{background:var(--card);border-left:4px solid var(--acc);border-radius:10px;padding:10px 12px;margin-bottom:8px}
+.alert.r{border-color:var(--red)}
+.list{display:grid;gap:8px}
+.it{background:var(--card);border-radius:12px;padding:12px 14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;cursor:pointer;border:1px solid transparent}
+.it:hover{border-color:var(--line)}
+.it .n{font-weight:700}.it .m{font-size:13px;color:var(--mut)}
+.it .q{text-align:right;font-weight:800;font-size:18px}.it .q small{display:block;font-weight:400;font-size:12px;color:var(--mut)}
+.low .q{color:var(--red)}
+.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;background:var(--soft);margin-right:4px}
+.tag.r{background:color-mix(in srgb,var(--red) 18%,transparent);color:var(--red)}
+.bar{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap}.bar>input{flex:1 1 150px}.bar>select{flex:1 1 130px}
+.empty{text-align:center;color:var(--mut);padding:28px 10px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+label{display:block;font-size:14px;font-weight:600;margin:10px 0 4px}
+.hint{font-size:13px;color:var(--mut);margin-top:4px}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;background:var(--soft);padding:4px;border-radius:12px}
+.seg button{border:0;background:none;min-height:42px;border-radius:9px;font-weight:600;cursor:pointer}
+.seg button.on{background:var(--card);box-shadow:0 1px 4px #0002}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{border:1px solid var(--line);background:var(--card);border-radius:99px;min-height:40px;padding:6px 14px;font-weight:600;cursor:pointer}
+.chips button.on{background:var(--leaf);border-color:var(--leaf);color:#fff}
+.box{background:var(--card);border-radius:14px;padding:16px;margin-bottom:12px}
+.tx .q.out{color:var(--acc)}.tx .q.use{color:var(--blue)}.tx .q.in{color:var(--leaf2)}
+.sum{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px dashed var(--line)}
+.sum:last-child{border:0}.sum b{text-align:right}
+.ter table{width:100%;border-collapse:collapse;font-size:14px}
+.ter th,.ter td{padding:8px 6px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+.ter th{font-size:12px;color:var(--mut);font-weight:600}
+.ter th:first-child,.ter td:first-child{text-align:left}
+</style>
+
+<main class="wrap">
+<section class="v on" id="v-home">
+  <div class="stk"><div class="scroll"><table><thead><tr><th>Produk</th><th>Stok</th><th>Modal</th><th>Jual</th><th>Untung/sat</th></tr></thead><tbody id="stkB"></tbody><tfoot id="stkF"></tfoot></table></div></div>
+  <div class="hero" id="stats"></div>
+  <h2>Perlu perhatian</h2>
+  <div id="alerts"></div>
+  <h2>Per terapis bulan ini</h2>
+  <div class="box ter scroll" id="terap"></div>
+  <h2>Untung jual 7 hari terakhir</h2>
+  <div class="box" id="chart"></div>
+</section>
+
+<section class="v" id="v-prod">
+  <div class="bar"><input id="q" type="search" placeholder="Cari nama, kategori, pemasok…"><select id="fk"></select><button class="btn" id="addP">+ Produk</button></div>
+  <div class="list" id="plist"></div>
+</section>
+
+<section class="v" id="v-tx">
+  <div class="box">
+    <div class="seg" id="tseg"><button data-t="out" class="on">Jual</button><button data-t="use">Pakai</button><button data-t="in">Masuk</button></div>
+    <label for="tItem">Produk</label><select id="tItem"></select>
+    <div id="tTerW"><label>Terapis</label><div class="chips" id="tTer"></div></div>
+    <div class="row"><div><label for="tQty">Jumlah</label><input id="tQty" type="number" inputmode="decimal" min="0" step="any"></div>
+    <div id="tPriceW"><label for="tPrice" id="lPrice">Harga jual satuan</label><input id="tPrice" type="number" inputmode="numeric" min="0"></div></div>
+    <label for="tNote">Catatan (opsional)</label><input id="tNote" placeholder="mis. nama pasien, no. faktur">
+    <div class="hint" id="tInfo"></div>
+    <button class="btn" id="tSave" style="width:100%;margin-top:14px">Simpan transaksi</button>
+  </div>
+  <h2>Transaksi hari ini</h2>
+  <p class="hint" style="margin-top:-6px">Ketuk transaksi untuk mengedit atau menghapus.</p>
+  <div class="list" id="today"></div>
+</section>
+
+<section class="v" id="v-hist">
+  <div class="bar"><input id="hFrom" type="date" aria-label="Dari tanggal"><input id="hTo" type="date" aria-label="Sampai tanggal"></div>
+  <div class="bar"><select id="hType"><option value="">Semua jenis</option><option value="out">Jual</option><option value="use">Pakai</option><option value="in">Masuk</option><option value="adj">Koreksi stok</option></select><select id="hTer"></select></div>
+  <div class="box" id="hSum"></div>
+  <div class="list" id="hlist"></div>
+</section>
+
+<section class="v" id="v-more">
+  <div class="box">
+    <h2 style="margin-top:0">Pengaturan</h2>
+    <label for="sName">Nama toko / usaha</label><input id="sName">
+    <button class="btn" id="sSave" style="margin-top:12px">Simpan</button>
+  </div>
+  <div class="box">
+    <h2 style="margin-top:0">Daftar terapis</h2>
+    <div class="list" id="terList"></div>
+    <div class="bar" style="margin-top:10px"><input id="terNew" placeholder="Nama terapis baru"><button class="btn" id="terAdd">Tambah</button></div>
+    <p class="hint">Ketuk nama untuk mengubah. Mengganti nama ikut memperbarui riwayatnya.</p>
+  </div>
+  <div class="box">
+    <h2 style="margin-top:0">Cadangan data</h2>
+    <p class="hint">Data tersimpan di HP ini saja. Buat cadangan rutin (mis. seminggu sekali) dan simpan filenya di Drive/WhatsApp supaya tidak hilang kalau aplikasi dihapus atau ganti HP.</p>
+    <p class="hint" id="lastBk"></p>
+    <div class="bar"><button class="btn" id="bkDl">Unduh cadangan</button><button class="btn ghost" id="bkCp">Salin teks cadangan</button></div>
+    <label for="bkFile">Pulihkan dari file cadangan</label><input id="bkFile" type="file" accept=".json,application/json">
+    <label for="bkTxt">…atau tempel teks cadangan</label><textarea id="bkTxt" rows="3"></textarea>
+    <button class="btn ghost" id="bkRs" style="margin-top:8px">Pulihkan dari teks</button>
+  </div>
+  <div class="box">
+    <h2 style="margin-top:0">Ekspor</h2>
+    <div class="bar"><button class="btn ghost" id="csvP">Salin daftar stok (CSV)</button><button class="btn ghost" id="csvT">Salin riwayat (CSV)</button></div>
+    <p class="hint">Bisa ditempel ke Excel atau Google Sheets.</p>
+  </div>
+  <div class="box">
+    <h2 style="margin-top:0">Daftar produk klinik</h2>
+    <p class="hint">Isi 40 produk (obat herbal + alat &amp; bahan) dari spreadsheet harga stock. Produk yang namanya sudah ada hanya diperbarui harganya; stok tidak diubah.</p>
+    <div class="bar"><button class="btn" id="seedB">Muat daftar produk</button><button class="btn warn" id="seedR">Hapus semua lalu muat ulang</button></div>
+  </div>
+  <div class="box">
+    <h2 style="margin-top:0">Data contoh</h2>
+    <div class="bar"><button class="btn ghost" id="demo">Isi data contoh</button><button class="btn warn" id="wipe">Hapus semua data</button></div>
+  </div>
+</section>
+</main>
+
+<style>
+nav{position:fixed;inset:auto 0 0 0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav button{border:0;background:none;min-height:62px;font-size:12px;font-weight:600;color:var(--mut);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+nav button.on{color:var(--leaf2)}
+.dlg{position:fixed;inset:0;background:#0007;display:none;align-items:flex-end;justify-content:center;z-index:10}
+.dlg.on{display:flex}
+.dlg>div{background:var(--bg);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
+@media(min-width:640px){.dlg{align-items:center}.dlg>div{border-radius:18px}}
+.dlg h3{margin:0 0 4px;font-size:20px}
+.acts{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}.acts .btn{flex:1}
+#toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:99px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:20;max-width:90vw}
+#toast.on{opacity:1}
+</style>
+<nav id="nav">
+  <button data-v="home" class="on"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Beranda</button>
+  <button data-v="prod"><svg viewBox="0 0 24 24"><path d="M12 3c5 2 7 6 7 10a7 7 0 0 1-14 0c0-4 2-8 7-10z"/><path d="M12 8v13"/></svg>Produk</button>
+  <button data-v="tx"><svg viewBox="0 0 24 24"><path d="M7 7h13l-3-3M17 17H4l3 3"/></svg>Transaksi</button>
+  <button data-v="hist"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Riwayat</button>
+  <button data-v="more"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Lainnya</button>
+</nav>
+
+<div class="dlg" id="pDlg"><div>
+  <h3 id="pTitle">Produk baru</h3>
+  <label for="fNama">Nama produk *</label><input id="fNama" placeholder="mis. Kapsul Temulawak 60s">
+  <div class="row"><div><label for="fKat">Kategori</label><input id="fKat" list="kats" placeholder="Kapsul, Jamu, Teh…"><datalist id="kats"></datalist></div>
+  <div><label for="fSat">Satuan</label><input id="fSat" list="sats" placeholder="botol"><datalist id="sats"><option>botol</option><option>box</option><option>sachet</option><option>pcs</option><option>strip</option><option>pack</option><option>gram</option></datalist></div></div>
+  <div class="row"><div><label for="fModal">Harga modal</label><input id="fModal" type="number" inputmode="numeric" min="0"></div>
+  <div><label for="fJual">Harga jual</label><input id="fJual" type="number" inputmode="numeric" min="0"></div></div>
+  <div class="hint" id="fMargin"></div>
+  <div class="row"><div><label for="fStok">Stok sekarang</label><input id="fStok" type="number" inputmode="decimal" min="0" step="any"></div>
+  <div><label for="fMin">Stok minimum</label><input id="fMin" type="number" inputmode="decimal" min="0" step="any"></div></div>
+  <div class="hint" id="fStokHint"></div>
+  <label for="fSup">Pemasok</label><input id="fSup">
+  <label for="fKet">Catatan</label><input id="fKet" placeholder="komposisi, lokasi rak, dll.">
+  <div class="acts"><button class="btn ghost" id="pCancel">Batal</button><button class="btn" id="pSave">Simpan</button></div>
+  <div class="acts" id="pMore"><button class="btn ghost" id="pTx">Catat transaksi</button><button class="btn ghost" id="pOff">Nonaktifkan</button><button class="btn warn" id="pDel">Hapus</button></div>
+</div></div>
+
+<div class="dlg" id="eDlg"><div>
+  <h3>Edit transaksi</h3>
+  <div id="eMain">
+  <label>Jenis</label><div class="seg" id="eseg"><button data-t="out">Jual</button><button data-t="use">Pakai</button><button data-t="in">Masuk</button></div>
+  <label for="eItem">Produk</label><select id="eItem"></select>
+  <div id="eTerW"><label>Terapis</label><div class="chips" id="eTer"></div></div>
+  <div class="row"><div><label for="eQty">Jumlah</label><input id="eQty" type="number" inputmode="decimal" min="0" step="any"></div>
+  <div id="ePriceW"><label for="ePrice" id="leP">Harga satuan</label><input id="ePrice" type="number" inputmode="numeric" min="0"></div></div>
+  <label for="eTime">Tanggal & jam</label><input id="eTime" type="datetime-local">
+  </div>
+  <p class="hint" id="eAdj"></p>
+  <label for="eNote">Catatan</label><input id="eNote">
+  <p class="hint">Stok produk otomatis disesuaikan dengan perubahan.</p>
+  <div class="acts"><button class="btn warn" id="eDel">Hapus</button><button class="btn ghost" id="eCancel">Batal</button><button class="btn" id="eSave">Simpan</button></div>
+</div></div>
+
+<div class="dlg" id="cDlg"><div>
+  <h3 id="cTitle"></h3><p id="cMsg" class="hint" style="font-size:15px"></p>
+  <div id="cIn" style="display:none"><input id="cVal"></div>
+  <div class="acts"><button class="btn ghost" id="cNo">Batal</button><button class="btn warn" id="cYes">Ya</button></div>
+</div></div>
+<div id="toast"></div>
+
+<script>
+{
+const KEY='stokHerbal.v1';
+const SEED=[["Koyo Putih", "Obat herbal", 60000, 120000], ["Permen Lohanko", "Obat herbal", 60000, 120000], ["Semi", "Obat herbal", 20000, 50000], ["Qing Guan (obat flu)", "Obat herbal", 10000, 20000], ["Vitamin Hati", "Obat herbal", 350000, 700000], ["Pregaine", "Obat herbal", 200000, 350000], ["Koyo Basah", "Obat herbal", 350000, 0], ["Herbal Diabetes (jamsi)", "Obat herbal", 300000, 600000], ["Kapsul Kolesterol", "Obat herbal", 10000, 20000], ["Herbal Susah Tidur", "Obat herbal", 10000, 20000], ["Herbal Tahan Nafsu Makan", "Obat herbal", 25000, 50000], ["Herbal Detoks", "Obat herbal", 25000, 0], ["Herbal Sliming", "Obat herbal", 300000, 600000], ["Mokoson (penumbuh rambut)", "Obat herbal", 500000, 1000000], ["explus (vitamin mata)", "Obat herbal", 500000, 1000000], ["tanam benang korea", "Obat herbal", 0, 0], ["kapsul diabetes", "Obat herbal", 10000, 20000], ["kapsul mata", "Obat herbal", 10000, 20000], ["Pil stroke", "Obat herbal", 0, 1800000], ["Hormon", "Obat herbal", 0, 1200000], ["Semi kuning", "Obat herbal", 10000, 20000], ["Susu fohoway", "Obat herbal", 400000, 600000], ["Yunnan Baiyao (herbal lebab, kesleo)", "Obat herbal", 100000, 180000], ["Herbal Sakit perut (po chai pills)", "Obat herbal", 10000, 18000], ["Jarum 0,5 cun", "Alat & bahan", 22000, 22000], ["Jarum 1 cun", "Alat & bahan", 22000, 0], ["Jarum 1,5 cun", "Alat & bahan", 22000, 0], ["Jarum 3 cun", "Alat & bahan", 22000, 0], ["Krim Hijau", "Alat & bahan", 350000, 600000], ["Krim Pink", "Alat & bahan", 400000, 0], ["Masker Wajah", "Alat & bahan", 15000, 0], ["Perban", "Alat & bahan", 150000, 0], ["Sarung Perban uk 4", "Alat & bahan", 150000, 0], ["Sarung Perban uk 5", "Alat & bahan", 150000, 0], ["Tempelan Koyo", "Alat & bahan", 50000, 100000], ["Kapas Alkohol", "Alat & bahan", 100000, 0], ["Alkohol 70%", "Alat & bahan", 0, 0], ["Alkohol 96%", "Alat & bahan", 0, 0], ["Sarung Tangan uk S", "Alat & bahan", 0, 0], ["Sarung Tangan uk M", "Alat & bahan", 0, 0]];
+
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rp=n=>(n<0?'−':'')+'Rp'+Math.abs(Math.round(+n||0)).toLocaleString('id-ID');
+const num=n=>(+n||0).toLocaleString('id-ID',{maximumFractionDigits:2});
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const pdate=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+const dt=t=>{const d=new Date(t);return pad(d.getDate())+'/'+pad(d.getMonth()+1)+'/'+d.getFullYear()+' '+pad(d.getHours())+':'+pad(d.getMinutes())};
+const dtl=t=>{const d=new Date(t);return ymd(d)+'T'+pad(d.getHours())+':'+pad(d.getMinutes())};
+const LAB={out:'Jual',use:'Pakai',in:'Masuk',adj:'Koreksi stok'};
+const SIGN={out:'−',use:'−',in:'+',adj:'±'};
+let S={items:[],tx:[],set:{nama:'',terapis:['Pak Nelo','Faiz','Amara','Diana','TO']},lastBackup:0};
+let mem=true;
+try{const r=localStorage.getItem(KEY);if(r){const o=JSON.parse(r);S={...S,...o,set:{...S.set,...(o.set||{})}}}}catch(e){mem=false}
+if(!Array.isArray(S.set.terapis))S.set.terapis=['Pak Nelo','Faiz','Amara','Diana','TO'];
+const loadSeed=()=>{let add=0,upd=0;SEED.forEach(([nama,kat,modal,jual])=>{const i=S.items.find(x=>x.nama.toLowerCase()===nama.toLowerCase());if(i){i.modal=modal;i.jual=jual;if(!i.kat)i.kat=kat;upd++}else{S.items.push({id:uid(),nama,kat,sat:'pcs',modal,jual,stok:0,min:0,sup:'',ket:''});add++}});return[add,upd]};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Gagal menyimpan di perangkat ini — buat cadangan!')}};
+if(!S.items.length&&!S.tx.length&&!S.seeded){loadSeed();S.seeded=1;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+let tt;const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2400)};
+const item=id=>S.items.find(i=>i.id===id);
+/* efek transaksi pada stok */
+const eff=t=>t.tipe==='in'?t.qty:t.tipe==='adj'?(t.qty-(t.from||0)):-t.qty;
+const sorted=()=>[...S.items].sort((a,b)=>a.nama.localeCompare(b.nama));
+
+/* dialog konfirmasi / input */
+let cb=null;
+const ask=(t,m,y,f,val)=>{$('#cTitle').textContent=t;$('#cMsg').textContent=m;$('#cYes').textContent=y;$('#cYes').className='btn '+(val!==undefined?'':'warn');$('#cIn').style.display=val!==undefined?'block':'none';$('#cVal').value=val??'';cb=f;$('#cDlg').classList.add('on')};
+$('#cNo').onclick=()=>$('#cDlg').classList.remove('on');
+$('#cYes').onclick=()=>{$('#cDlg').classList.remove('on');cb&&cb($('#cVal').value.trim())};
+
+/* nav */
+let view='home';
+const go=v=>{view=v;document.querySelectorAll('section.v').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));document.body.classList.toggle('home',v==='home');document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));render();window.scrollTo(0,0)};
+$('#nav').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.v)};
+
+/* chips terapis */
+const chips=(el,sel)=>{const L=[...S.set.terapis];if(sel&&!L.includes(sel))L.push(sel);el.innerHTML=L.map(n=>`<button type="button" class="${n===sel?'on':''}" data-n="${esc(n)}">${esc(n)}</button>`).join('')};
+const chipVal=el=>el.querySelector('button.on')?.dataset.n||'';
+const chipClick=el=>el.onclick=e=>{const b=e.target.closest('button');if(!b)return;el.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b))};
+
+/* BERANDA */
+function renderHome(){
+  const L=sorted().filter(i=>!i.off);
+  $('#stkB').innerHTML=L.length?L.map(i=>`<tr class="${i.stok<=(i.min||0)?'low':''}" data-id="${esc(i.id)}"><td>${esc(i.nama)}</td><td class="s">${num(i.stok)} <small style="font-weight:400;color:var(--mut)">${esc(i.sat||'')}</small></td><td>${rp(i.modal)}</td><td>${rp(i.jual)}</td><td style="color:var(--leaf2)">${rp(i.jual-i.modal)}</td></tr>`).join(''):'<tr><td colspan="5" class="empty" style="text-align:center">Belum ada produk. Tambahkan di menu Produk.</td></tr>';
+  const nilaiModal=L.reduce((a,i)=>a+Math.max(0,i.stok)*i.modal,0);
+  $('#stkF').innerHTML=L.length?`<tr><td>Total · nilai modal →</td><td>${num(L.reduce((a,i)=>a+Math.max(0,i.stok),0))}</td><td colspan="2">${rp(nilaiModal)}</td><td></td></tr>`:'';
+  const now=new Date(),m0=new Date(now.getFullYear(),now.getMonth(),1).getTime();
+  const bln=S.tx.filter(t=>t.t>=m0);
+  const jual=bln.filter(t=>t.tipe==='out'),pakai=bln.filter(t=>t.tipe==='use');
+  const omzet=jual.reduce((a,t)=>a+t.qty*t.harga,0),laba=jual.reduce((a,t)=>a+t.qty*(t.harga-t.modal),0),biaya=pakai.reduce((a,t)=>a+t.qty*t.modal,0);
+  $('#stats').innerHTML=[['Nilai stok (modal)',rp(nilaiModal)],['Omzet jual bulan ini',rp(omzet)],['Untung jual bulan ini',rp(laba),'hl'],['Biaya pakai bulan ini',rp(biaya),'bl']].map(([l,v,c])=>`<div class="stat ${c||''}"><b>${v}</b><span>${l}</span></div>`).join('');
+  const al=[];
+  L.forEach(i=>{if(i.stok<=0&&(i.min>0||S.tx.some(t=>t.itemId===i.id)))al.push(['r',`<b>${esc(i.nama)}</b> habis`]);else if(i.min&&i.stok<=i.min)al.push(['',`<b>${esc(i.nama)}</b> tinggal ${num(i.stok)} ${esc(i.sat)} (min. ${num(i.min)})`])});
+  $('#alerts').innerHTML=al.length?al.map(([c,h])=>`<div class="alert ${c}">${h}</div>`).join(''):`<div class="empty">${S.items.length?'Semua stok aman 👍':'Isi data contoh di menu Lainnya untuk mencoba.'}</div>`;
+  const ag={};bln.filter(t=>t.tipe==='out'||t.tipe==='use').forEach(t=>{const k=t.terapis||'(tanpa terapis)';const o=ag[k]=ag[k]||{jq:0,jr:0,jl:0,pq:0,pb:0};if(t.tipe==='out'){o.jq+=t.qty;o.jr+=t.qty*t.harga;o.jl+=t.qty*(t.harga-t.modal)}else{o.pq+=t.qty;o.pb+=t.qty*t.modal}});
+  const tr=Object.entries(ag).sort((a,b)=>b[1].jr-a[1].jr);
+  $('#terap').innerHTML=tr.length?`<table><thead><tr><th>Terapis</th><th>Jual</th><th>Omzet</th><th>Untung</th><th>Pakai</th><th>Biaya pakai</th></tr></thead><tbody>${tr.map(([n,o])=>`<tr><td><b>${esc(n)}</b></td><td>${num(o.jq)}</td><td>${rp(o.jr)}</td><td style="color:var(--leaf2)">${rp(o.jl)}</td><td>${num(o.pq)}</td><td style="color:var(--blue)">${rp(o.pb)}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">Belum ada jual/pakai bulan ini.</div>';
+  const days=[...Array(7)].map((_,k)=>{const d=new Date();d.setDate(d.getDate()-6+k);return ymd(d)});
+  const v=days.map(d=>S.tx.filter(t=>t.tipe==='out'&&ymd(new Date(t.t))===d).reduce((a,t)=>a+t.qty*(t.harga-t.modal),0));
+  const mx=Math.max(1,...v.map(Math.abs));const hn=['Min','Sen','Sel','Rab','Kam','Jum','Sab'];
+  $('#chart').innerHTML=days.map((d,k)=>`<div style="display:grid;grid-template-columns:3em minmax(0,1fr) 7.5em;gap:8px;align-items:center;margin:4px 0;font-size:14px"><span>${hn[pdate(d).getDay()]}</span><div style="height:14px;background:var(--soft);border-radius:4px"><div style="height:100%;width:${Math.abs(v[k])/mx*100}%;background:${v[k]<0?'var(--red)':'var(--leaf2)'};border-radius:4px"></div></div><b style="text-align:right">${rp(v[k])}</b></div>`).join('');
+}
+$('#stkB').onclick=e=>{const r=e.target.closest('tr[data-id]');if(r)openP(r.dataset.id)};
+
+/* PRODUK */
+function renderProd(){
+  const kats=[...new Set(S.items.map(i=>i.kat).filter(Boolean))].sort();
+  const fk=$('#fk'),cur=fk.value;
+  fk.innerHTML='<option value="">Semua kategori</option><option value="!low">⚠ Stok menipis</option><option value="!off">Nonaktif</option>'+kats.map(k=>`<option>${esc(k)}</option>`).join('');fk.value=cur;
+  $('#kats').innerHTML=kats.map(k=>`<option>${esc(k)}</option>`).join('');
+  const q=$('#q').value.toLowerCase().trim();
+  const L=sorted().filter(i=>(!q||[i.nama,i.kat,i.sup,i.ket].join(' ').toLowerCase().includes(q))&&(!fk.value||(fk.value==='!off'?i.off:fk.value==='!low'?!i.off&&i.stok<=(i.min||0):i.kat===fk.value))).sort((a,b)=>(a.off?1:0)-(b.off?1:0));
+  $('#plist').innerHTML=L.length?L.map(i=>{const low=i.stok<=(i.min||0),mg=i.jual?Math.round((i.jual-i.modal)/i.jual*100):0;
+    return `<div class="it ${low&&!i.off?'low':''}" style="${i.off?'opacity:.55':''}" data-id="${esc(i.id)}"><div><div class="n">${esc(i.nama)}</div>
+    <div class="m">Modal ${rp(i.modal)} · Jual ${rp(i.jual)} · <span style="color:var(--leaf2);font-weight:700">untung ${rp(i.jual-i.modal)} (${mg}%)</span></div>
+    <div style="margin-top:4px">${i.kat?`<span class="tag">${esc(i.kat)}</span>`:''}${i.off?'<span class="tag">nonaktif</span>':low?'<span class="tag r">menipis</span>':''}</div></div>
+    <div class="q">${num(i.stok)}<small>${esc(i.sat||'')}</small></div></div>`}).join(''):`<div class="empty">${S.items.length?'Tidak ada yang cocok.':'Belum ada produk. Ketuk “+ Produk”.'}</div>`;
+}
+$('#q').oninput=renderProd;$('#fk').onchange=renderProd;
+$('#plist').onclick=e=>{const c=e.target.closest('.it');if(c)openP(c.dataset.id)};
+
+let editId=null;
+const F=['Nama','Kat','Sat','Modal','Jual','Stok','Min','Sup','Ket'];
+function openP(id){
+  editId=id||null;const i=id?item(id):{nama:'',kat:'',sat:'botol',modal:'',jual:'',stok:'',min:'',sup:'',ket:''};
+  F.forEach(f=>$('#f'+f).value=i[f.toLowerCase()]??'');
+  $('#fStokHint').textContent=id?'Mengubah stok di sini tercatat sebagai “Koreksi stok” di riwayat.':'';
+  $('#pTitle').textContent=id?(i.off?'Edit produk (nonaktif)':'Edit produk'):'Produk baru';if(id)$('#pOff').textContent=i.off?'Aktifkan lagi':'Nonaktifkan';$('#pMore').style.display=id?'flex':'none';
+  margin();$('#pDlg').classList.add('on');if(!id)setTimeout(()=>$('#fNama').focus(),50);
+}
+const margin=()=>{const m=+$('#fModal').value||0,j=+$('#fJual').value||0;$('#fMargin').textContent=j?`Untung per satuan ${rp(j-m)} · margin ${Math.round((j-m)/j*100)}% · markup ${m?Math.round((j-m)/m*100):0}%`+(j<m?' — harga jual di bawah modal!':''):''};
+$('#fModal').oninput=margin;$('#fJual').oninput=margin;
+$('#addP').onclick=()=>openP();
+$('#pCancel').onclick=()=>$('#pDlg').classList.remove('on');
+document.querySelectorAll('.dlg').forEach(d=>d.addEventListener('click',e=>{if(e.target===d)d.classList.remove('on')}));
+$('#pSave').onclick=()=>{
+  const v={};F.forEach(f=>v[f.toLowerCase()]=$('#f'+f).value.trim());
+  if(!v.nama){toast('Nama produk wajib diisi');return}
+  ['modal','jual','stok','min'].forEach(k=>v[k]=Math.max(0,+v[k]||0));
+  if(editId){const i=item(editId);
+    if(v.stok!==i.stok)S.tx.push({id:uid(),t:Date.now(),tipe:'adj',itemId:i.id,nama:v.nama,qty:v.stok,from:i.stok,harga:0,modal:v.modal,ket:'Koreksi dari edit produk'});
+    if(v.nama!==i.nama)S.tx.forEach(t=>{if(t.itemId===i.id)t.nama=v.nama});
+    Object.assign(i,v)}
+  else{const i={id:uid(),...v};S.items.push(i);if(v.stok>0)S.tx.push({id:uid(),t:Date.now(),tipe:'adj',itemId:i.id,nama:i.nama,qty:v.stok,from:0,harga:0,modal:i.modal,ket:'Stok awal'})}
+  save();$('#pDlg').classList.remove('on');toast('Produk disimpan');render();
+};
+$('#pOff').onclick=()=>{const i=item(editId);i.off=!i.off;save();$('#pDlg').classList.remove('on');toast(i.off?`${i.nama} dinonaktifkan`:`${i.nama} aktif lagi`);render()};
+$('#pDel').onclick=()=>{const i=item(editId);ask('Hapus produk?',`"${i.nama}" akan dihapus. Riwayat transaksinya tetap disimpan.`,'Hapus',()=>{S.items=S.items.filter(x=>x.id!==editId);save();$('#pDlg').classList.remove('on');toast('Produk dihapus');render()})};
+$('#pTx').onclick=()=>{const id=editId;$('#pDlg').classList.remove('on');go('tx');$('#tItem').value=id;tInfo()};
+
+/* TRANSAKSI */
+let tipe='out',lastTer='';
+chipClick($('#tTer'));
+$('#tseg').onclick=e=>{const b=e.target.closest('button');if(!b)return;tipe=b.dataset.t;document.querySelectorAll('#tseg button').forEach(x=>x.classList.toggle('on',x===b));tInfo()};
+const fillSel=(s,cur)=>{const A=sorted().filter(i=>!i.off||i.id===cur);s.innerHTML=A.length?A.map(i=>`<option value="${esc(i.id)}">${esc(i.nama)} — stok ${num(i.stok)}</option>`).join(''):'<option value="">Belum ada produk</option>';if(cur&&item(cur))s.value=cur};
+function tInfo(pre=true){
+  const i=item($('#tItem').value);
+  $('#tTerW').style.display=tipe==='in'?'none':'block';
+  $('#tPriceW').style.display=tipe==='use'?'none':'block';
+  $('#lPrice').textContent=tipe==='out'?'Harga jual satuan':'Harga beli satuan';
+  if(pre&&i)$('#tPrice').value=tipe==='out'?i.jual:tipe==='in'?i.modal:'';
+  if(!i){$('#tInfo').textContent='';return}
+  const q=+$('#tQty').value||0,p=+$('#tPrice').value||0;
+  $('#tInfo').textContent=tipe==='out'?`Stok ${num(i.stok)} → ${num(i.stok-q)} · total ${rp(q*p)} · untung ${rp(q*(p-i.modal))}`:
+    tipe==='use'?`Stok ${num(i.stok)} → ${num(i.stok-q)} · biaya pemakaian ${rp(q*i.modal)} (harga modal)`:
+    `Stok ${num(i.stok)} → ${num(i.stok+q)} · total ${rp(q*p)}`+(p&&p!==i.modal&&q?` · modal rata-rata baru ${rp((Math.max(0,i.stok)*i.modal+q*p)/(Math.max(0,i.stok)+q))}`:'');
+}
+$('#tItem').onchange=()=>tInfo();$('#tQty').oninput=()=>tInfo(false);$('#tPrice').oninput=()=>tInfo(false);
+$('#tSave').onclick=()=>{
+  const i=item($('#tItem').value);if(!i){toast('Tambahkan produk dulu');return}
+  const q=+$('#tQty').value,p=Math.max(0,+$('#tPrice').value||0),ter=tipe==='in'?'':chipVal($('#tTer'));
+  if(!(q>0)){toast('Isi jumlah dengan benar');return}
+  if(tipe!=='in'&&!ter){toast('Pilih terapis dulu');return}
+  const done=()=>{
+    const t={id:uid(),t:Date.now(),tipe,itemId:i.id,nama:i.nama,qty:q,harga:tipe==='use'?0:p,modal:i.modal,terapis:ter,ket:$('#tNote').value.trim()};
+    if(tipe==='in'&&i.stok+q>0)i.modal=Math.round((Math.max(0,i.stok)*i.modal+q*p)/(Math.max(0,i.stok)+q));
+    i.stok+=eff(t);lastTer=ter||lastTer;
+    S.tx.push(t);save();$('#tQty').value='';$('#tNote').value='';toast('Transaksi tersimpan');render();
+  };
+  if(tipe!=='in'&&q>i.stok)ask('Stok tidak cukup',`Stok ${i.nama} hanya ${num(i.stok)}. Tetap simpan? Stok akan jadi minus.`,'Tetap simpan',done);else done();
+};
+const txRow=t=>{
+  const det=t.tipe==='out'?`${rp(t.harga)}/sat · untung ${rp(t.qty*(t.harga-t.modal))}`:t.tipe==='use'?`biaya ${rp(t.qty*t.modal)}`:t.tipe==='in'?`${rp(t.harga)}/sat · total ${rp(t.qty*t.harga)}`:`dari ${num(t.from)} jadi ${num(t.qty)}`;
+  const q=t.tipe==='adj'?num(t.qty):SIGN[t.tipe]+num(t.qty);
+  return `<div class="it tx" data-id="${esc(t.id)}"><div><div class="n">${esc(t.nama)}</div><div class="m">${LAB[t.tipe]}${t.terapis?' · <b>'+esc(t.terapis)+'</b>':''} · ${dt(t.t)} · ${det}${t.ket?' · '+esc(t.ket):''}</div></div><div class="q ${t.tipe}">${q}<small>${t.tipe==='out'?rp(t.qty*t.harga):''}</small></div></div>`};
+function renderTx(){fillSel($('#tItem'),$('#tItem').value);chips($('#tTer'),chipVal($('#tTer'))||lastTer);tInfo(!$('#tQty').value);const d=ymd(new Date());const L=S.tx.filter(t=>ymd(new Date(t.t))===d).sort((a,b)=>b.t-a.t);$('#today').innerHTML=L.length?L.map(txRow).join(''):'<div class="empty">Belum ada transaksi hari ini.</div>'}
+
+/* EDIT TRANSAKSI */
+let eT=null,eTipe='out';
+chipClick($('#eTer'));
+const eUI=()=>{document.querySelectorAll('#eseg button').forEach(x=>x.classList.toggle('on',x.dataset.t===eTipe));$('#eTerW').style.display=eTipe==='in'?'none':'block';$('#ePriceW').style.display=eTipe==='use'?'none':'block';$('#leP').textContent=eTipe==='out'?'Harga jual satuan':'Harga beli satuan'};
+$('#eseg').onclick=e=>{const b=e.target.closest('button');if(!b)return;eTipe=b.dataset.t;const i=item($('#eItem').value);if(i&&eTipe!=='use'&&!+$('#ePrice').value)$('#ePrice').value=eTipe==='out'?i.jual:i.modal;eUI()};
+const openE=id=>{const t=S.tx.find(x=>x.id===id);if(!t)return;eT=t;eTipe=t.tipe;
+  const adj=t.tipe==='adj';$('#eMain').style.display=adj?'none':'block';
+  $('#eAdj').textContent=adj?`${t.nama}: koreksi stok dari ${num(t.from)} jadi ${num(t.qty)} (${dt(t.t)}). Hanya catatan yang bisa diubah; menghapusnya akan mengembalikan selisih stok.`:'';
+  fillSel($('#eItem'),t.itemId);if(!item(t.itemId)){$('#eItem').insertAdjacentHTML('afterbegin',`<option value="${esc(t.itemId)}">${esc(t.nama)} (produk sudah dihapus)</option>`);$('#eItem').value=t.itemId}
+  chips($('#eTer'),t.terapis);$('#eQty').value=t.qty;$('#ePrice').value=t.harga||'';$('#eTime').value=dtl(t.t);$('#eNote').value=t.ket||'';eUI();$('#eDlg').classList.add('on')};
+$('#eCancel').onclick=()=>$('#eDlg').classList.remove('on');
+$('#eSave').onclick=()=>{const t=eT;
+  if(t.tipe==='adj'){t.ket=$('#eNote').value.trim();save();$('#eDlg').classList.remove('on');toast('Transaksi diperbarui');render();return}
+  const q=+$('#eQty').value,p=Math.max(0,+$('#ePrice').value||0),ter=eTipe==='in'?'':chipVal($('#eTer')),nid=$('#eItem').value;
+  if(!(q>0)){toast('Isi jumlah dengan benar');return}
+  if(eTipe!=='in'&&!ter){toast('Pilih terapis dulu');return}
+  const oi=item(t.itemId);if(oi)oi.stok-=eff(t);
+  const ni=item(nid);
+  if(nid!==t.itemId&&ni){t.itemId=nid;t.nama=ni.nama;t.modal=ni.modal}
+  t.tipe=eTipe;t.qty=q;t.harga=eTipe==='use'?0:p;t.terapis=ter;t.ket=$('#eNote').value.trim();
+  const tm=new Date($('#eTime').value).getTime();if(tm)t.t=tm;
+  if(ni)ni.stok+=eff(t);
+  save();$('#eDlg').classList.remove('on');toast('Transaksi diperbarui');render()};
+$('#eDel').onclick=()=>{const t=eT;ask('Hapus transaksi?',`${LAB[t.tipe]} ${t.nama} (${dt(t.t)}). Stok produk akan dikembalikan.`,'Hapus',()=>{const i=item(t.itemId);if(i)i.stok-=eff(t);S.tx=S.tx.filter(x=>x!==t);save();$('#eDlg').classList.remove('on');toast('Transaksi dihapus');render()})};
+const tapTx=e=>{const c=e.target.closest('.it');if(c)openE(c.dataset.id)};
+$('#today').onclick=tapTx;$('#hlist').onclick=tapTx;
+
+/* RIWAYAT */
+{const d=new Date();$('#hTo').value=ymd(d);d.setDate(1);$('#hFrom').value=ymd(d)}
+function renderHist(){
+  const hs=$('#hTer'),cur=hs.value,names=[...new Set([...S.set.terapis,...S.tx.map(t=>t.terapis).filter(Boolean)])];
+  hs.innerHTML='<option value="">Semua terapis</option>'+names.map(n=>`<option>${esc(n)}</option>`).join('');hs.value=cur;
+  const f=$('#hFrom').value?pdate($('#hFrom').value).getTime():0,to=$('#hTo').value?pdate($('#hTo').value).getTime()+864e5:Infinity,ty=$('#hType').value,te=hs.value;
+  const L=S.tx.filter(t=>t.t>=f&&t.t<to&&(!ty||t.tipe===ty)&&(!te||t.terapis===te)).sort((a,b)=>b.t-a.t);
+  const o=L.filter(t=>t.tipe==='out'),u=L.filter(t=>t.tipe==='use'),n=L.filter(t=>t.tipe==='in');
+  const om=o.reduce((a,t)=>a+t.qty*t.harga,0),hp=o.reduce((a,t)=>a+t.qty*t.modal,0),bp=u.reduce((a,t)=>a+t.qty*t.modal,0);
+  $('#hSum').innerHTML=[['Omzet penjualan',rp(om)],['Modal barang terjual',rp(hp)],['Untung jual',rp(om-hp)],['Biaya pemakaian (harga modal)',rp(bp)],['Untung jual − biaya pakai',rp(om-hp-bp)],['Belanja stok masuk',rp(n.reduce((a,t)=>a+t.qty*t.harga,0))],['Jumlah transaksi',L.length]].map(([a,b])=>`<div class="sum"><span>${a}</span><b>${b}</b></div>`).join('');
+  $('#hlist').innerHTML=L.length?L.slice(0,300).map(txRow).join('')+(L.length>300?'<div class="empty">Menampilkan 300 terbaru. Persempit tanggal untuk melihat lainnya.</div>':''):'<div class="empty">Tidak ada transaksi di rentang ini.</div>';
+}
+['#hFrom','#hTo','#hType','#hTer'].forEach(s=>$(s).onchange=renderHist);
+
+/* LAINNYA */
+function renderMore(){$('#sName').value=S.set.nama;
+  $('#terList').innerHTML=S.set.terapis.length?S.set.terapis.map((n,k)=>`<div class="it" data-k="${k}"><div class="n">${esc(n)}</div><div class="q" style="font-size:14px;color:var(--mut)">${S.tx.filter(t=>t.terapis===n).length} transaksi</div></div>`).join(''):'<div class="empty">Belum ada terapis.</div>';
+  $('#lastBk').textContent=(mem?'':'⚠ Penyimpanan perangkat tidak tersedia di sini — data hilang saat ditutup. ')+(S.lastBackup?'Cadangan terakhir: '+dt(S.lastBackup):'Belum pernah membuat cadangan.')}
+$('#sSave').onclick=()=>{S.set.nama=$('#sName').value.trim();save();toast('Pengaturan disimpan');render()};
+$('#terAdd').onclick=()=>{const n=$('#terNew').value.trim();if(!n)return;if(S.set.terapis.includes(n)){toast('Nama sudah ada');return}S.set.terapis.push(n);$('#terNew').value='';save();renderMore();toast('Terapis ditambahkan')};
+$('#terList').onclick=e=>{const c=e.target.closest('.it');if(!c)return;const k=+c.dataset.k,old=S.set.terapis[k];
+  ask('Ubah nama terapis','Kosongkan lalu tekan Simpan untuk menghapus dari daftar (riwayatnya tetap ada).','Simpan',v=>{
+    if(!v){S.set.terapis.splice(k,1);toast('Terapis dihapus dari daftar')}
+    else if(v!==old){if(S.set.terapis.includes(v)){toast('Nama sudah ada');return}S.set.terapis[k]=v;S.tx.forEach(t=>{if(t.terapis===old)t.terapis=v});toast('Nama diperbarui')}
+    save();renderMore()},old)};
+const bkText=()=>JSON.stringify({app:'stok-herbal',v:2,at:Date.now(),data:{items:S.items,tx:S.tx,set:S.set}});
+const copy=async(txt,msg)=>{try{await navigator.clipboard.writeText(txt);toast(msg)}catch(e){$('#bkTxt').value=txt;$('#bkTxt').select();toast('Tidak bisa menyalin otomatis — teks ada di kotak, salin manual')}};
+$('#bkDl').onclick=()=>{try{const b=new Blob([bkText()],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='cadangan-stok-herbal-'+ymd(new Date())+'.json';document.body.appendChild(a);a.click();a.remove();S.lastBackup=Date.now();save();renderMore();toast('File cadangan diunduh')}catch(e){copy(bkText(),'Unduhan diblokir — teks cadangan disalin')}};
+$('#bkCp').onclick=()=>{S.lastBackup=Date.now();save();renderMore();copy(bkText(),'Teks cadangan disalin')};
+const restore=txt=>{let o;try{o=JSON.parse(txt);if(o.app!=='stok-herbal'||!o.data||!Array.isArray(o.data.items))throw 0}catch(e){toast('Isi cadangan tidak valid');return}
+  ask('Pulihkan data?',`Data sekarang akan diganti dengan cadangan berisi ${o.data.items.length} produk dan ${(o.data.tx||[]).length} transaksi.`,'Pulihkan',()=>{S.items=o.data.items;S.tx=o.data.tx||[];S.set={...S.set,...(o.data.set||{})};if(!Array.isArray(S.set.terapis))S.set.terapis=[];save();toast('Data dipulihkan');go('home')})};
+$('#bkFile').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(restore);e.target.value=''};
+$('#bkRs').onclick=()=>restore($('#bkTxt').value);
+const csv=r=>r.map(c=>{c=String(c??'');return /[",\n;]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c}).join(',');
+$('#csvP').onclick=()=>copy([csv(['Nama','Status','Kategori','Satuan','Harga modal','Harga jual','Untung/satuan','Stok','Stok min','Nilai modal','Pemasok'])].concat(sorted().map(i=>csv([i.nama,i.off?'Nonaktif':'Aktif',i.kat,i.sat,i.modal,i.jual,i.jual-i.modal,i.stok,i.min,i.stok*i.modal,i.sup]))).join('\n'),'Daftar stok disalin');
+$('#csvT').onclick=()=>copy([csv(['Waktu','Jenis','Terapis','Produk','Jumlah','Harga','Modal','Total','Untung','Biaya pakai','Catatan'])].concat([...S.tx].sort((a,b)=>a.t-b.t).map(t=>csv([dt(t.t),LAB[t.tipe],t.terapis,t.nama,t.qty,t.harga,t.modal,t.tipe==='out'||t.tipe==='in'?t.qty*t.harga:'',t.tipe==='out'?t.qty*(t.harga-t.modal):'',t.tipe==='use'?t.qty*t.modal:'',t.ket]))).join('\n'),'Riwayat disalin');
+$('#seedB').onclick=()=>{const[a,u]=loadSeed();save();toast(`${a} produk ditambahkan, ${u} diperbarui`);go('home')};
+$('#seedR').onclick=()=>ask('Hapus semua lalu muat ulang?','Semua produk dan transaksi sekarang (termasuk data contoh) dihapus, lalu diganti daftar produk klinik dengan stok 0.','Ya, ganti',()=>{S.items=[];S.tx=[];loadSeed();save();toast('Daftar produk klinik dimuat');go('home')});
+$('#wipe').onclick=()=>ask('Hapus semua data?','Semua produk dan transaksi akan hilang. Buat cadangan dulu kalau masih perlu.','Hapus semua',()=>{S.items=[];S.tx=[];save();toast('Semua data dihapus');go('home')});
+$('#demo').onclick=()=>{
+  const run=()=>{
+    const P=[['Kapsul Temulawak 60s','Kapsul','botol',38000,55000,24,6],['Jamu Kunyit Asam 250ml','Jamu cair','botol',9000,15000,40,10],['Teh Daun Kelor 20s','Teh herbal','box',22000,35000,5,8],['Madu Hutan 500g','Madu','botol',75000,110000,12,4],['Minyak Kayu Putih 60ml','Minyak','botol',21000,30000,30,10],['Kapsul Sambiloto 50s','Kapsul','botol',32000,48000,0,5],['Jahe Merah Instan','Serbuk','pack',14000,22000,18,6],['Salep Herbal Pegal 30g','Salep','pcs',16000,27000,9,5]];
+    const now=new Date(),T=S.set.terapis.length?S.set.terapis:['Pak Nelo'];
+    S.items=P.map(([nama,kat,sat,modal,jual,stok,min])=>({id:uid(),nama,kat,sat,modal,jual,stok,min,sup:'CV Herbal Nusantara',ket:''}));
+    S.tx=[];
+    for(let k=13;k>=0;k--)S.items.forEach((i,n)=>{if((k+n)%3===0&&i.stok>0){const d=new Date(now);d.setDate(d.getDate()-k);d.setHours(8+n,(10*n)%60);if(d>now)return;const use=(k+n)%2===0&&['Minyak','Salep'].includes(i.kat);const q=1+((k+n)%3);S.tx.push({id:uid(),t:d.getTime(),tipe:use?'use':'out',itemId:i.id,nama:i.nama,qty:q,harga:use?0:i.jual,modal:i.modal,terapis:T[(k+n)%T.length],ket:''})}});
+    S.tx.sort((a,b)=>a.t-b.t);save();toast('Data contoh dimuat');go('home')};
+  S.items.length?ask('Ganti dengan data contoh?','Data yang ada sekarang akan ditimpa.','Ganti',run):run()};
+
+function render(){
+  $('#ttl').textContent=S.set.nama||'Stok Obat Herbal';
+  $('#sub').textContent=S.items.length?`${S.items.filter(i=>!i.off).length} produk aktif · ${num(S.items.filter(i=>!i.off).reduce((a,i)=>a+Math.max(0,i.stok),0))} unit di gudang`:'Catat stok, modal dan untung dalam satu tempat';
+  ({home:renderHome,prod:renderProd,tx:renderTx,hist:renderHist,more:renderMore})[view]();
+}
+render();
+try{if('serviceWorker' in navigator&&location.protocol==='https:'&&document.querySelector('link[rel=manifest]'))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+}
+</script>
+</body>
+</html>
