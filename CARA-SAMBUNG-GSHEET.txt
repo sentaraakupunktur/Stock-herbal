@@ -1,0 +1,28 @@
+CARA MENYAMBUNGKAN APLIKASI STOK HERBAL KE GOOGLE SHEET
+(cukup sekali, dikerjakan di HP atau laptop)
+
+1. Buat Google Sheet baru, beri nama mis. "Stok Herbal - Database".
+2. Di Sheet itu: Ekstensi > Apps Script.
+3. Hapus semua isi Code.gs, lalu tempel seluruh isi file apps-script/Code.gs dari repo ini.
+4. Di baris  var KUNCI = 'ganti-kunci-ini';  ganti dengan kata sandi buatan sendiri
+   (mis. 'sentara2026'). Simpan (ikon disket).
+5. Klik Terapkan (Deploy) > Deployment baru > pilih jenis "Aplikasi web".
+   - Jalankan sebagai: Saya
+   - Yang memiliki akses: Siapa saja (Anyone)
+   Klik Terapkan, izinkan akses akun Google (Advanced > Go to ... > Allow).
+6. Salin "URL aplikasi web" (berakhiran /exec).
+7. Di aplikasi Stok Herbal: Lainnya > Simpan ke Google Sheet
+   - tempel URL, isi Kunci yang sama, centang Simpan otomatis
+   - tekan "Sambungkan & simpan"
+   Sheet "Produk" dan "Transaksi" akan terisi.
+8. Di HP lain: pasang aplikasi, lalu isi URL & Kunci yang sama. Data akan ikut masuk
+   dan semua HP saling tersinkron.
+
+CATATAN
+- Kalau internet mati, data tetap tersimpan di HP dan otomatis dikirim saat online lagi.
+- Harga/nama produk boleh diedit langsung di sheet Produk; perubahan ikut ke aplikasi.
+- Kolom Stok di sheet dihitung otomatis dari transaksi, jangan diedit di sheet.
+  Untuk koreksi stok pakai Edit produk di aplikasi.
+- Hapus produk/transaksi dari aplikasi, bukan dengan menghapus baris di sheet.
+- Kalau kode Apps Script diubah, pilih Kelola deployment > Edit > Versi baru
+  agar URL tetap sama.

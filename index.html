@@ -48,7 +48,7 @@ header p{margin:4px 0 0;opacity:.85;font-size:15px}
 .stat.hl b{color:var(--leaf2)}.stat.bl b{color:var(--blue)}
 @media(min-width:640px){.hero{grid-template-columns:repeat(4,minmax(0,1fr))}}
 </style>
-<header><div class="wrap"><h1 id="ttl">Stok Obat Herbal</h1><p id="sub">Catat stok, modal dan untung dalam satu tempat</p></div></header>
+<header><div class="wrap"><h1 id="ttl">Stok Obat Herbal</h1><p id="sub">Catat stok, modal dan untung dalam satu tempat</p><p id="syncSt" style="display:none;font-size:13px;opacity:.9;margin-top:2px"></p></div></header>
 
 <style>
 section.v{display:none;padding:16px 0}section.v.on{display:block}
@@ -119,6 +119,10 @@ label{display:block;font-size:14px;font-weight:600;margin:10px 0 4px}
 </section>
 
 <section class="v" id="v-hist">
+  <div class="box" style="background:var(--leaf);color:#fff">
+    <h2 style="margin-top:0;color:#fff">Laporan bulanan</h2>
+    <div class="bar" style="margin:0"><select id="rMon" aria-label="Pilih bulan" style="color:var(--ink)"></select><button class="btn acc" id="rOpen" style="background:var(--acc);color:#1b1206">Lihat & bagikan</button></div>
+  </div>
   <div class="bar"><input id="hFrom" type="date" aria-label="Dari tanggal"><input id="hTo" type="date" aria-label="Sampai tanggal"></div>
   <div class="bar"><select id="hType"><option value="">Semua jenis</option><option value="out">Jual</option><option value="use">Pakai</option><option value="in">Masuk</option><option value="adj">Koreksi stok</option></select><select id="hTer"></select></div>
   <div class="box" id="hSum"></div>
@@ -136,6 +140,15 @@ label{display:block;font-size:14px;font-weight:600;margin:10px 0 4px}
     <div class="list" id="terList"></div>
     <div class="bar" style="margin-top:10px"><input id="terNew" placeholder="Nama terapis baru"><button class="btn" id="terAdd">Tambah</button></div>
     <p class="hint">Ketuk nama untuk mengubah. Mengganti nama ikut memperbarui riwayatnya.</p>
+  </div>
+  <div class="box">
+    <h2 style="margin-top:0">Simpan ke Google Sheet</h2>
+    <p class="hint">Data otomatis tersimpan ke Google Sheet setiap ada perubahan, dan bisa dipakai bersama di beberapa HP. Cara pasang ada di file <b>CARA-SAMBUNG-GSHEET.txt</b> di repo GitHub.</p>
+    <label for="gUrl">Alamat Web App (Apps Script)</label><input id="gUrl" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off">
+    <label for="gKey">Kunci</label><input id="gKey" type="password" placeholder="sama dengan KUNCI di Apps Script" autocomplete="off">
+    <label style="display:flex;gap:10px;align-items:center;font-weight:600;margin-top:12px"><input id="gAuto" type="checkbox" style="width:22px;min-height:22px;height:22px"> Simpan otomatis setiap ada perubahan</label>
+    <div class="bar" style="margin-top:12px"><button class="btn" id="gSave">Sambungkan & simpan</button><button class="btn ghost" id="gSync">Sinkron sekarang</button><button class="btn ghost" id="gOff">Putuskan</button></div>
+    <p class="hint" id="gSt"></p>
   </div>
   <div class="box">
     <h2 style="margin-top:0">Cadangan data</h2>
@@ -218,6 +231,12 @@ nav button.on{color:var(--leaf2)}
   <div class="acts"><button class="btn warn" id="eDel">Hapus</button><button class="btn ghost" id="eCancel">Batal</button><button class="btn" id="eSave">Simpan</button></div>
 </div></div>
 
+<div class="dlg" id="rDlg"><div>
+  <h3 id="rTitle">Laporan</h3>
+  <pre id="rTxt" style="white-space:pre-wrap;font:14px/1.5 Figtree,system-ui,sans-serif;background:var(--card);border-radius:12px;padding:14px;max-height:52vh;overflow:auto;margin:10px 0 0"></pre>
+  <div class="acts"><button class="btn" id="rShare">Bagikan</button><a class="btn" id="rWa" href="#" target="_blank" rel="noopener" style="background:#1f9d55;text-decoration:none;display:flex;align-items:center;justify-content:center">WhatsApp</a></div>
+  <div class="acts" style="margin-top:8px"><button class="btn ghost" id="rCopy">Salin teks</button><button class="btn ghost" id="rCsv">File Excel (CSV)</button><button class="btn ghost" id="rClose">Tutup</button></div>
+</div></div>
 <div class="dlg" id="cDlg"><div>
   <h3 id="cTitle"></h3><p id="cMsg" class="hint" style="font-size:15px"></p>
   <div id="cIn" style="display:none"><input id="cVal"></div>
@@ -244,16 +263,87 @@ const LAB={out:'Jual',use:'Pakai',in:'Masuk',adj:'Koreksi stok'};
 const SIGN={out:'−',use:'−',in:'+',adj:'±'};
 let S={items:[],tx:[],set:{nama:'',terapis:['Pak Nelo','Faiz','Amara','Diana','TO']},lastBackup:0};
 let mem=true;
+let SY={url:'',kunci:'',auto:true,last:0,dirty:false,err:''},syT=null,syncing=false,again=false;
+try{Object.assign(SY,JSON.parse(localStorage.getItem(KEY+'.sync')||'{}'))}catch(e){}
+const saveSY=()=>{try{localStorage.setItem(KEY+'.sync',JSON.stringify(SY))}catch(e){}};
 try{const r=localStorage.getItem(KEY);if(r){const o=JSON.parse(r);S={...S,...o,set:{...S.set,...(o.set||{})}}}}catch(e){mem=false}
 if(!Array.isArray(S.set.terapis))S.set.terapis=['Pak Nelo','Faiz','Amara','Diana','TO'];
-const loadSeed=()=>{let add=0,upd=0;SEED.forEach(([nama,kat,modal,jual])=>{const i=S.items.find(x=>x.nama.toLowerCase()===nama.toLowerCase());if(i){i.modal=modal;i.jual=jual;if(!i.kat)i.kat=kat;upd++}else{S.items.push({id:uid(),nama,kat,sat:'pcs',modal,jual,stok:0,min:0,sup:'',ket:''});add++}});return[add,upd]};
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Gagal menyimpan di perangkat ini — buat cadangan!')}};
+const loadSeed=()=>{let add=0,upd=0;SEED.forEach(([nama,kat,modal,jual],k)=>{const i=S.items.find(x=>x.nama.toLowerCase()===nama.toLowerCase());if(i){i.modal=modal;i.jual=jual;if(!i.kat)i.kat=kat;upd++}else{S.items.push({id:'seed'+k,nama,kat,sat:'pcs',modal,jual,stok:0,min:0,sup:'',ket:''});add++}});return[add,upd]};
+const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Gagal menyimpan di perangkat ini — buat cadangan!')}};
+let snap=new Map(),ver=0;
+const keyOf=r=>JSON.stringify({...r,u:0,stok:0});
+const snapAll=()=>{snap=new Map();S.items.forEach(i=>snap.set(i.id,keyOf(i)));S.tx.forEach(t=>snap.set(t.id,keyOf(t)));snap.set('_set',JSON.stringify({...S.set,u:0}))};
+const stamp=()=>{const n=Date.now(),seen=new Set();S.del=S.del||{};
+  for(const r of [...S.items,...S.tx]){seen.add(r.id);if(snap.get(r.id)!==keyOf(r)){r.u=n;delete S.del[r.id]}}
+  for(const id of snap.keys())if(id!=='_set'&&!seen.has(id))S.del[id]=n;
+  if(snap.get('_set')!==JSON.stringify({...S.set,u:0}))S.set.u=n;snapAll()};
+const save=()=>{stamp();persist();ver++;if(SY.url){SY.dirty=true;saveSY();syncUI();if(SY.auto){clearTimeout(syT);syT=setTimeout(()=>sync(false),3000)}}};
 if(!S.items.length&&!S.tx.length&&!S.seeded){loadSeed();S.seeded=1;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 let tt;const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2400)};
 const item=id=>S.items.find(i=>i.id===id);
 /* efek transaksi pada stok */
 const eff=t=>t.tipe==='in'?t.qty:t.tipe==='adj'?(t.qty-(t.from||0)):-t.qty;
 const sorted=()=>[...S.items].sort((a,b)=>a.nama.localeCompare(b.nama));
+function mergeData(a,b){
+  a=JSON.parse(JSON.stringify(a||{}));b=JSON.parse(JSON.stringify(b||{}));
+  var del=Object.assign({},a.del||{});
+  Object.keys(b.del||{}).forEach(function(k){if(!(del[k]>=b.del[k]))del[k]=b.del[k]});
+  function m(x,y){var M={};(x||[]).concat(y||[]).forEach(function(r){if(!r||!r.id)return;var o=M[r.id];if(!o||(r.u||0)>(o.u||0))M[r.id]=r});
+    return Object.keys(M).map(function(k){return M[k]}).filter(function(r){return !(del[r.id]>=(r.u||0))})}
+  var items=m(a.items,b.items),tx=m(a.tx,b.tx).sort(function(p,q){return p.t-q.t});
+  var g={};items.forEach(function(i){var k=String(i.nama||'').trim().toLowerCase();(g[k]=g[k]||[]).push(i)});
+  var remap={};
+  Object.keys(g).forEach(function(k){var L=g[k];if(L.length<2)return;
+    L.sort(function(p,q){return p.id<q.id?-1:1});
+    var keep=L[0],newest=L.slice().sort(function(p,q){return (q.u||0)-(p.u||0)})[0];
+    Object.keys(newest).forEach(function(f){if(f!=='id')keep[f]=newest[f]});
+    L.slice(1).forEach(function(x){remap[x.id]=keep.id;del[x.id]=Math.max(del[x.id]||0,x.u||0)})});
+  tx.forEach(function(t){if(remap[t.itemId])t.itemId=remap[t.itemId]});
+  items=items.filter(function(i){return !remap[i.id]});
+  var eff=function(t){return t.tipe==='in'?t.qty:t.tipe==='adj'?(t.qty-(t.from||0)):-t.qty};
+  var sum={};tx.forEach(function(t){sum[t.itemId]=(sum[t.itemId]||0)+(+eff(t)||0)});
+  items.forEach(function(i){i.stok=Math.round((sum[i.id]||0)*1000)/1000});
+  var sa=a.set||null,sb=b.set||null,set=(sb&&(!sa||(sb.u||0)>(sa.u||0)))?sb:sa;
+  return {items:items,tx:tx,set:set,del:del};
+}
+
+if(!S.v3){const n=Date.now();S.del=S.del||{};
+  S.items.forEach(i=>{i.u=i.u||1;const sum=S.tx.filter(t=>t.itemId===i.id).reduce((a,t)=>a+eff(t),0),base=(+i.stok||0)-sum;
+    if(Math.abs(base)>1e-9)S.tx.push({id:uid(),t:n,tipe:'adj',itemId:i.id,nama:i.nama,qty:base,from:0,harga:0,modal:i.modal,ket:'Saldo awal',u:n})});
+  S.tx.forEach(t=>t.u=t.u||1);S.set.u=S.set.u||1;S.v3=1;persist()}
+S.del=S.del||{};snapAll();
+
+/* SINKRON GOOGLE SHEET */
+const hm=t=>{const d=new Date(t);return pad(d.getHours())+':'+pad(d.getMinutes())};
+function syncUI(msg){
+  const s=$('#syncSt'),g=$('#gSt');
+  const txt=msg||(!SY.url?'':SY.err?'⚠ Gagal sinkron — data aman di HP, dicoba lagi otomatis':SY.dirty?'● Ada perubahan belum tersimpan ke Google Sheet':SY.last?'✓ Tersimpan ke Google Sheet '+(ymd(new Date(SY.last))===ymd(new Date())?'pukul '+hm(SY.last):dt(SY.last)):'Belum pernah sinkron');
+  if(s){s.textContent=txt;s.style.display=SY.url?'block':'none'}
+  if(g)g.textContent=SY.url?txt+(SY.err&&!msg?' ('+SY.err+')':''):'Belum tersambung.';
+}
+async function sync(manual){
+  if(!SY.url){if(manual)toast('Isi alamat Web App dulu');return}
+  if(syncing){again=true;return}
+  if(!navigator.onLine){SY.err='tidak ada internet';saveSY();syncUI();if(manual)toast('Tidak ada internet');return}
+  syncing=true;const v0=ver;syncUI('⟳ Menyimpan ke Google Sheet…');
+  try{
+    const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),45000);
+    const r=await fetch(SY.url,{method:'POST',body:JSON.stringify({kunci:SY.kunci,data:{items:S.items,tx:S.tx,set:S.set,del:S.del}}),signal:ctl.signal});
+    clearTimeout(to);
+    let o;try{o=await r.json()}catch(e){throw new Error('balasan bukan dari Apps Script — cek URL & akses "Anyone"')}
+    if(!o.ok)throw new Error(o.err||'gagal');
+    const m=mergeData({items:S.items,tx:S.tx,set:S.set,del:S.del},o.data);
+    S.items=m.items;S.tx=m.tx;S.del=m.del;if(m.set)S.set={...S.set,...m.set};if(!Array.isArray(S.set.terapis))S.set.terapis=[];
+    persist();snapAll();
+    SY.last=Date.now();SY.err='';SY.dirty=ver!==v0;saveSY();
+    if(!document.querySelector('.dlg.on'))render();else syncUI();
+    if(manual)toast('Tersimpan & tersinkron dengan Google Sheet');
+    if(ver!==v0)again=true;
+  }catch(e){SY.err=e.name==='AbortError'?'waktu habis':(e.message==='Failed to fetch'?'tidak bisa menghubungi Google':e.message);saveSY();syncUI();if(manual)toast('Gagal: '+SY.err)}
+  finally{syncing=false;if(again){again=false;setTimeout(()=>sync(false),1500)}}
+}
+addEventListener('online',()=>{if(SY.url&&(SY.dirty||SY.err))sync(false)});
+setInterval(()=>{if(SY.url&&SY.auto&&(SY.dirty||SY.err)&&!syncing)sync(false)},60000);
 
 /* dialog konfirmasi / input */
 let cb=null;
@@ -407,7 +497,7 @@ $('#today').onclick=tapTx;$('#hlist').onclick=tapTx;
 
 /* RIWAYAT */
 {const d=new Date();$('#hTo').value=ymd(d);d.setDate(1);$('#hFrom').value=ymd(d)}
-function renderHist(){
+function renderHist(){fillMon();
   const hs=$('#hTer'),cur=hs.value,names=[...new Set([...S.set.terapis,...S.tx.map(t=>t.terapis).filter(Boolean)])];
   hs.innerHTML='<option value="">Semua terapis</option>'+names.map(n=>`<option>${esc(n)}</option>`).join('');hs.value=cur;
   const f=$('#hFrom').value?pdate($('#hFrom').value).getTime():0,to=$('#hTo').value?pdate($('#hTo').value).getTime()+864e5:Infinity,ty=$('#hType').value,te=hs.value;
@@ -419,10 +509,52 @@ function renderHist(){
 }
 ['#hFrom','#hTo','#hType','#hTer'].forEach(s=>$(s).onchange=renderHist);
 
+/* LAPORAN BULANAN */
+const BLN=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+function fillMon(){const s=$('#rMon'),cur=s.value,set=new Set([ymd(new Date()).slice(0,7)]);S.tx.forEach(t=>set.add(ymd(new Date(t.t)).slice(0,7)));
+  s.innerHTML=[...set].sort().reverse().map(k=>`<option value="${k}">${BLN[+k.slice(5)-1]} ${k.slice(0,4)}</option>`).join('');if(cur&&set.has(cur))s.value=cur}
+let rep={};
+function buildRep(key){
+  const y=+key.slice(0,4),m=+key.slice(5)-1,f=new Date(y,m,1).getTime(),to=new Date(y,m+1,1).getTime();
+  const L=S.tx.filter(t=>t.t>=f&&t.t<to).sort((a,b)=>a.t-b.t);
+  const o=L.filter(t=>t.tipe==='out'),u=L.filter(t=>t.tipe==='use'),n=L.filter(t=>t.tipe==='in');
+  const om=o.reduce((a,t)=>a+t.qty*t.harga,0),hp=o.reduce((a,t)=>a+t.qty*t.modal,0),bp=u.reduce((a,t)=>a+t.qty*t.modal,0),bl=n.reduce((a,t)=>a+t.qty*t.harga,0);
+  const sat=id=>(item(id)||{}).sat||'';
+  const grp=(A,val)=>{const g={};A.forEach(t=>{const k=t.itemId;g[k]=g[k]||{nama:t.nama,q:0,v:0};g[k].q+=t.qty;g[k].v+=val(t)});return Object.entries(g).sort((a,b)=>b[1].q-a[1].q)};
+  const ter={};[...o,...u].forEach(t=>{const k=t.terapis||'(tanpa terapis)';const x=ter[k]=ter[k]||{jq:0,jr:0,jl:0,pq:0,pb:0};if(t.tipe==='out'){x.jq+=t.qty;x.jr+=t.qty*t.harga;x.jl+=t.qty*(t.harga-t.modal)}else{x.pq+=t.qty;x.pb+=t.qty*t.modal}});
+  const act=S.items.filter(i=>!i.off),low=sorted().filter(i=>!i.off&&i.min>0&&i.stok<=i.min);
+  const title=`Laporan ${BLN[m]} ${y}`,usaha=S.set.nama||'Stok Obat Herbal';
+  const T=[];
+  T.push(`*${title.toUpperCase()}*`,`*${usaha}*`,`Dibuat ${dt(Date.now())}`,'');
+  T.push('*Ringkasan*',`• Omzet penjualan: ${rp(om)}`,`• Modal barang terjual: ${rp(hp)}`,`• Untung jual: ${rp(om-hp)}`,`• Biaya pemakaian (harga modal): ${rp(bp)}`,`• *Untung bersih (jual − pakai): ${rp(om-hp-bp)}*`,`• Belanja stok masuk: ${rp(bl)}`,`• Transaksi: ${o.length} jual · ${u.length} pakai · ${n.length} masuk`,'');
+  const tr=Object.entries(ter).sort((a,b)=>b[1].jr-a[1].jr);
+  if(tr.length){T.push('*Per terapis*');tr.forEach(([k,x])=>T.push(`• ${k}: jual ${num(x.jq)} (${rp(x.jr)}, untung ${rp(x.jl)})`+(x.pq?` · pakai ${num(x.pq)} (${rp(x.pb)})`:'')));T.push('')}
+  const gj=grp(o,t=>t.qty*t.harga);if(gj.length){T.push('*Penjualan per produk*');gj.forEach(([id,x],k)=>T.push(`${k+1}. ${x.nama} — ${num(x.q)} ${sat(id)} (${rp(x.v)})`));T.push('')}
+  const gp=grp(u,t=>t.qty*t.modal);if(gp.length){T.push('*Pemakaian per produk*');gp.forEach(([id,x],k)=>T.push(`${k+1}. ${x.nama} — ${num(x.q)} ${sat(id)} (${rp(x.v)})`));T.push('')}
+  const gn=grp(n,t=>t.qty*t.harga);if(gn.length){T.push('*Barang masuk*');gn.forEach(([id,x])=>T.push(`• ${x.nama}: +${num(x.q)} ${sat(id)} (${rp(x.v)})`));T.push('')}
+  T.push('*Stok saat ini*',`• ${act.length} produk aktif · nilai modal ${rp(act.reduce((a,i)=>a+Math.max(0,i.stok)*i.modal,0))}`);
+  if(low.length){T.push('• Perlu dibeli:');low.forEach(i=>T.push(`   – ${i.nama}: sisa ${num(i.stok)} ${i.sat||''} (min. ${num(i.min)})`))}
+  if(!L.length)T.splice(4,0,'_Belum ada transaksi di bulan ini._','');
+  const csvRows=[csv(['Waktu','Jenis','Terapis','Produk','Jumlah','Harga','Modal','Total','Untung','Biaya pakai','Catatan'])].concat(L.map(t=>csv([dt(t.t),LAB[t.tipe],t.terapis,t.nama,t.qty,t.harga,t.modal,t.tipe==='out'||t.tipe==='in'?t.qty*t.harga:'',t.tipe==='out'?t.qty*(t.harga-t.modal):'',t.tipe==='use'?t.qty*t.modal:'',t.ket])));
+  return{title:`${title} — ${usaha}`,text:T.join('\n').trim(),csv:csvRows.join('\n'),file:`laporan-stok-herbal-${key}.csv`};
+}
+$('#rOpen').onclick=()=>{rep=buildRep($('#rMon').value);$('#rTitle').textContent=rep.title;$('#rTxt').textContent=rep.text;$('#rWa').href='https://wa.me/?text='+encodeURIComponent(rep.text);$('#rDlg').classList.add('on')};
+$('#rClose').onclick=()=>$('#rDlg').classList.remove('on');
+$('#rCopy').onclick=()=>copy(rep.text,'Laporan disalin — tinggal tempel');
+$('#rShare').onclick=async()=>{if(navigator.share){try{await navigator.share({title:rep.title,text:rep.text});return}catch(e){if(e.name==='AbortError')return}}copy(rep.text,'Berbagi tidak didukung — laporan disalin, tempel di WhatsApp');};
+$('#rCsv').onclick=async()=>{const blob=new Blob(['\ufeff'+rep.csv],{type:'text/csv'});
+  try{const file=new File([blob],rep.file,{type:'text/csv'});if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:rep.title});return}}catch(e){if(e.name==='AbortError')return}
+  try{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=rep.file;document.body.appendChild(a);a.click();a.remove();toast('File CSV diunduh')}catch(e){copy(rep.csv,'Isi CSV disalin')}};
+
 /* LAINNYA */
-function renderMore(){$('#sName').value=S.set.nama;
+function renderMore(){$('#sName').value=S.set.nama;$('#gUrl').value=SY.url;$('#gKey').value=SY.kunci;$('#gAuto').checked=SY.auto;$('#gOff').style.display=SY.url?'':'none';syncUI();
   $('#terList').innerHTML=S.set.terapis.length?S.set.terapis.map((n,k)=>`<div class="it" data-k="${k}"><div class="n">${esc(n)}</div><div class="q" style="font-size:14px;color:var(--mut)">${S.tx.filter(t=>t.terapis===n).length} transaksi</div></div>`).join(''):'<div class="empty">Belum ada terapis.</div>';
   $('#lastBk').textContent=(mem?'':'⚠ Penyimpanan perangkat tidak tersedia di sini — data hilang saat ditutup. ')+(S.lastBackup?'Cadangan terakhir: '+dt(S.lastBackup):'Belum pernah membuat cadangan.')}
+$('#gSave').onclick=()=>{const u=$('#gUrl').value.trim();if(!/^https:\/\/script\.google(usercontent)?\.com\//.test(u)){toast('Alamat harus dari script.google.com');return}
+  SY.url=u;SY.kunci=$('#gKey').value;SY.auto=$('#gAuto').checked;SY.err='';saveSY();renderMore();sync(true)};
+$('#gSync').onclick=()=>sync(true);
+$('#gAuto').onchange=()=>{SY.auto=$('#gAuto').checked;saveSY()};
+$('#gOff').onclick=()=>ask('Putuskan Google Sheet?','Aplikasi berhenti menyimpan ke Google Sheet. Data di HP dan di Sheet tetap ada.','Putuskan',()=>{SY={url:'',kunci:'',auto:true,last:0,dirty:false,err:''};saveSY();renderMore();syncUI()});
 $('#sSave').onclick=()=>{S.set.nama=$('#sName').value.trim();save();toast('Pengaturan disimpan');render()};
 $('#terAdd').onclick=()=>{const n=$('#terNew').value.trim();if(!n)return;if(S.set.terapis.includes(n)){toast('Nama sudah ada');return}S.set.terapis.push(n);$('#terNew').value='';save();renderMore();toast('Terapis ditambahkan')};
 $('#terList').onclick=e=>{const c=e.target.closest('.it');if(!c)return;const k=+c.dataset.k,old=S.set.terapis[k];
@@ -431,7 +563,7 @@ $('#terList').onclick=e=>{const c=e.target.closest('.it');if(!c)return;const k=+
     else if(v!==old){if(S.set.terapis.includes(v)){toast('Nama sudah ada');return}S.set.terapis[k]=v;S.tx.forEach(t=>{if(t.terapis===old)t.terapis=v});toast('Nama diperbarui')}
     save();renderMore()},old)};
 const bkText=()=>JSON.stringify({app:'stok-herbal',v:2,at:Date.now(),data:{items:S.items,tx:S.tx,set:S.set}});
-const copy=async(txt,msg)=>{try{await navigator.clipboard.writeText(txt);toast(msg)}catch(e){$('#bkTxt').value=txt;$('#bkTxt').select();toast('Tidak bisa menyalin otomatis — teks ada di kotak, salin manual')}};
+const copy=async(txt,msg)=>{try{await navigator.clipboard.writeText(txt);toast(msg)}catch(e){if($('#rDlg').classList.contains('on')){const r=document.createRange();r.selectNodeContents($('#rTxt'));const s=getSelection();s.removeAllRanges();s.addRange(r)}else{$('#bkTxt').value=txt;$('#bkTxt').select()}toast('Tidak bisa menyalin otomatis — teks ada di kotak, salin manual')}};
 $('#bkDl').onclick=()=>{try{const b=new Blob([bkText()],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='cadangan-stok-herbal-'+ymd(new Date())+'.json';document.body.appendChild(a);a.click();a.remove();S.lastBackup=Date.now();save();renderMore();toast('File cadangan diunduh')}catch(e){copy(bkText(),'Unduhan diblokir — teks cadangan disalin')}};
 $('#bkCp').onclick=()=>{S.lastBackup=Date.now();save();renderMore();copy(bkText(),'Teks cadangan disalin')};
 const restore=txt=>{let o;try{o=JSON.parse(txt);if(o.app!=='stok-herbal'||!o.data||!Array.isArray(o.data.items))throw 0}catch(e){toast('Isi cadangan tidak valid');return}
@@ -443,7 +575,7 @@ $('#csvP').onclick=()=>copy([csv(['Nama','Status','Kategori','Satuan','Harga mod
 $('#csvT').onclick=()=>copy([csv(['Waktu','Jenis','Terapis','Produk','Jumlah','Harga','Modal','Total','Untung','Biaya pakai','Catatan'])].concat([...S.tx].sort((a,b)=>a.t-b.t).map(t=>csv([dt(t.t),LAB[t.tipe],t.terapis,t.nama,t.qty,t.harga,t.modal,t.tipe==='out'||t.tipe==='in'?t.qty*t.harga:'',t.tipe==='out'?t.qty*(t.harga-t.modal):'',t.tipe==='use'?t.qty*t.modal:'',t.ket]))).join('\n'),'Riwayat disalin');
 $('#seedB').onclick=()=>{const[a,u]=loadSeed();save();toast(`${a} produk ditambahkan, ${u} diperbarui`);go('home')};
 $('#seedR').onclick=()=>ask('Hapus semua lalu muat ulang?','Semua produk dan transaksi sekarang (termasuk data contoh) dihapus, lalu diganti daftar produk klinik dengan stok 0.','Ya, ganti',()=>{S.items=[];S.tx=[];loadSeed();save();toast('Daftar produk klinik dimuat');go('home')});
-$('#wipe').onclick=()=>ask('Hapus semua data?','Semua produk dan transaksi akan hilang. Buat cadangan dulu kalau masih perlu.','Hapus semua',()=>{S.items=[];S.tx=[];save();toast('Semua data dihapus');go('home')});
+$('#wipe').onclick=()=>ask('Hapus semua data?',(SY.url?'Data juga akan terhapus dari Google Sheet dan HP lain yang tersambung. ':'')+'Semua produk dan transaksi akan hilang. Buat cadangan dulu kalau masih perlu.','Hapus semua',()=>{S.items=[];S.tx=[];save();toast('Semua data dihapus');go('home')});
 $('#demo').onclick=()=>{
   const run=()=>{
     const P=[['Kapsul Temulawak 60s','Kapsul','botol',38000,55000,24,6],['Jamu Kunyit Asam 250ml','Jamu cair','botol',9000,15000,40,10],['Teh Daun Kelor 20s','Teh herbal','box',22000,35000,5,8],['Madu Hutan 500g','Madu','botol',75000,110000,12,4],['Minyak Kayu Putih 60ml','Minyak','botol',21000,30000,30,10],['Kapsul Sambiloto 50s','Kapsul','botol',32000,48000,0,5],['Jahe Merah Instan','Serbuk','pack',14000,22000,18,6],['Salep Herbal Pegal 30g','Salep','pcs',16000,27000,9,5]];
@@ -459,7 +591,7 @@ function render(){
   $('#sub').textContent=S.items.length?`${S.items.filter(i=>!i.off).length} produk aktif · ${num(S.items.filter(i=>!i.off).reduce((a,i)=>a+Math.max(0,i.stok),0))} unit di gudang`:'Catat stok, modal dan untung dalam satu tempat';
   ({home:renderHome,prod:renderProd,tx:renderTx,hist:renderHist,more:renderMore})[view]();
 }
-render();
+render();syncUI();if(SY.url)setTimeout(()=>sync(false),800);
 try{if('serviceWorker' in navigator&&location.protocol==='https:'&&document.querySelector('link[rel=manifest]'))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
 }
 </script>

@@ -6,6 +6,8 @@ Aplikasi pencatat stok obat herbal untuk Android (PWA → APK lewat PWABuilder).
 - Transaksi: Jual, Pakai, Masuk — per terapis
 - Beranda: tabel stok, nilai stok, omzet, untung, biaya pakai, rekap per terapis
 - Riwayat, edit transaksi, cadangan & pulihkan data, ekspor CSV
+- Sinkron otomatis ke Google Sheet (lihat CARA-SAMBUNG-GSHEET.txt, kode di apps-script/Code.gs)
+- Laporan bulanan: bagikan ke WhatsApp / salin / file CSV
 
 Alamat aplikasi: https://sentaraakupunktur.github.io/Stock-herbal/
 
