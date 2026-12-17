@@ -233,6 +233,9 @@ nav button.on{color:var(--leaf2)}
 
 <div class="dlg" id="rDlg"><div>
   <h3 id="rTitle">Laporan</h3>
+  <div class="seg" id="rSeg" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:10px"><button data-m="txt" class="on">Teks</button><button data-m="img">Foto</button></div>
+  <div id="rImgW" style="display:none;margin-top:10px;max-height:52vh;overflow:auto;border-radius:12px;background:var(--card)"><img id="rImg" alt="Foto laporan bulanan" style="width:100%;display:block"></div>
+  <p class="hint" id="rImgHint" style="display:none">Kalau tombol Bagikan tidak jalan, tekan lama gambar lalu pilih Simpan/Bagikan gambar.</p>
   <pre id="rTxt" style="white-space:pre-wrap;font:14px/1.5 Figtree,system-ui,sans-serif;background:var(--card);border-radius:12px;padding:14px;max-height:52vh;overflow:auto;margin:10px 0 0"></pre>
   <div class="acts"><button class="btn" id="rShare">Bagikan</button><a class="btn" id="rWa" href="#" target="_blank" rel="noopener" style="background:#1f9d55;text-decoration:none;display:flex;align-items:center;justify-content:center">WhatsApp</a></div>
   <div class="acts" style="margin-top:8px"><button class="btn ghost" id="rCopy">Salin teks</button><button class="btn ghost" id="rCsv">File Excel (CSV)</button><button class="btn ghost" id="rClose">Tutup</button></div>
@@ -536,12 +539,80 @@ function buildRep(key){
   if(low.length){T.push('• Perlu dibeli:');low.forEach(i=>T.push(`   – ${i.nama}: sisa ${num(i.stok)} ${i.sat||''} (min. ${num(i.min)})`))}
   if(!L.length)T.splice(4,0,'_Belum ada transaksi di bulan ini._','');
   const csvRows=[csv(['Waktu','Jenis','Terapis','Produk','Jumlah','Harga','Modal','Total','Untung','Biaya pakai','Catatan'])].concat(L.map(t=>csv([dt(t.t),LAB[t.tipe],t.terapis,t.nama,t.qty,t.harga,t.modal,t.tipe==='out'||t.tipe==='in'?t.qty*t.harga:'',t.tipe==='out'?t.qty*(t.harga-t.modal):'',t.tipe==='use'?t.qty*t.modal:'',t.ket])));
-  return{title:`${title} — ${usaha}`,text:T.join('\n').trim(),csv:csvRows.join('\n'),file:`laporan-stok-herbal-${key}.csv`};
+  const D={usaha,bulan:`${BLN[m]} ${y}`,om,hp,bp,bl,no:o.length,nu:u.length,nn:n.length,tr,gj,gp,gn,low,act,nilai:act.reduce((a,i)=>a+Math.max(0,i.stok)*i.modal,0),sat};
+  return{D,title:`${title} — ${usaha}`,text:T.join('\n').trim(),csv:csvRows.join('\n'),file:`laporan-stok-herbal-${key}.csv`};
 }
-$('#rOpen').onclick=()=>{rep=buildRep($('#rMon').value);$('#rTitle').textContent=rep.title;$('#rTxt').textContent=rep.text;$('#rWa').href='https://wa.me/?text='+encodeURIComponent(rep.text);$('#rDlg').classList.add('on')};
+function drawRep(D,cv,H){
+  const W=1080,P=60,ctx=cv.getContext('2d');cv.width=W;cv.height=H;
+  const F='Figtree,system-ui,sans-serif',G='#1f5e3b',G2='#2f7d50',A='#e8892b',B='#2d6fb0',INK='#14231a',MUT='#5b6b60',LINE='#dde6df',SOFT='#e7f1ea';
+  ctx.fillStyle='#f6f8f4';ctx.fillRect(0,0,W,H);
+  const font=(w,s)=>ctx.font=`${w} ${s}px ${F}`;
+  const fit=(t,max)=>{t=String(t);if(ctx.measureText(t).width<=max)return t;while(t.length>1&&ctx.measureText(t+'…').width>max)t=t.slice(0,-1);return t+'…'};
+  const txt=(t,x,y,w,s,c,al='left',max=W)=>{font(w,s);ctx.fillStyle=c;ctx.textAlign=al;ctx.fillText(fit(t,max),x,y)};
+  const rr=(x,y,w,h,r,c)=>{ctx.fillStyle=c;ctx.beginPath();ctx.roundRect?ctx.roundRect(x,y,w,h,r):ctx.rect(x,y,w,h);ctx.fill()};
+  ctx.textBaseline='alphabetic';
+  // header
+  ctx.fillStyle=G;ctx.fillRect(0,0,W,300);
+  ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(W-120,110,34,58,-0.6,0,7);ctx.fill();ctx.fillStyle=A;ctx.beginPath();ctx.arc(W-82,158,16,0,7);ctx.fill();
+  txt('LAPORAN BULANAN',P,92,600,26,'#cfe6d7');
+  txt(D.usaha,P,158,800,56,'#fff','left',W-2*P-120);
+  txt(D.bulan,P,214,600,40,'#fff');
+  txt('Dibuat '+dt(Date.now()),P,262,400,24,'#cfe6d7');
+  let y=330;
+  // summary cards
+  const C=[['Omzet penjualan',rp(D.om),INK],['Untung jual',rp(D.om-D.hp),G2],['Biaya pemakaian',rp(D.bp),B],['Belanja stok masuk',rp(D.bl),INK]];
+  const cw=(W-2*P-24)/2;
+  rr(P,y,W-2*P,150,22,G2);txt('UNTUNG BERSIH (jual − pakai)',P+32,y+52,600,24,'#d7ecdf');txt(rp(D.om-D.hp-D.bp),P+32,y+118,800,58,'#fff');
+  txt(`${D.no} jual · ${D.nu} pakai · ${D.nn} masuk`,W-P-32,y+118,600,26,'#d7ecdf','right');
+  y+=174;
+  C.forEach((c,k)=>{const x=P+(k%2)*(cw+24),yy=y+Math.floor(k/2)*134;rr(x,yy,cw,112,18,'#fff');txt(c[0],x+26,yy+42,600,23,MUT);txt(c[1],x+26,yy+90,800,40,c[2],'left',cw-52)});
+  y+=134*2+24;
+  const sec=t=>{txt(t,P,y+30,800,34,INK);y+=54};
+  const table=(head,rows,cols,colors)=>{ // cols: x positions right edges after first
+    rr(P,y,W-2*P,58+rows.length*58,18,'#fff');
+    font(600,21);head.forEach((hd,k)=>txt(hd,k?cols[k]:P+26,y+40,600,21,MUT,k?'right':'left'));
+    let yy=y+58;rows.forEach((r,ri)=>{ctx.fillStyle=LINE;ctx.fillRect(P+20,yy,W-2*P-40,2);
+      r.forEach((c,k)=>txt(c,k?cols[k]:P+26,yy+39,k?600:700,k?24:25,(colors&&colors[k])||INK,k?'right':'left',k?240:cols[1]-P-150));yy+=58});
+    y=yy+30};
+  if(D.tr.length){sec('Per terapis');table(['Terapis','Jual','Omzet','Untung','Biaya pakai'],D.tr.map(([n,x])=>[n,num(x.jq),rp(x.jr),rp(x.jl),x.pb?rp(x.pb):'–']),[0,480,680,850,W-P-26],[INK,INK,INK,G2,B])}
+  const bars=(title,L,col)=>{if(!L.length)return;sec(title);const top=L.slice(0,10),mx=Math.max(...top.map(([,x])=>x.q),1);
+    rr(P,y,W-2*P,30+top.length*70,18,'#fff');let yy=y+20;
+    top.forEach(([id,x])=>{txt(x.nama,P+26,yy+30,700,24,INK,'left',560);txt(`${num(x.q)} ${D.sat(id)} · ${rp(x.v)}`,W-P-26,yy+30,600,22,MUT,'right',360);
+      rr(P+26,yy+42,W-2*P-52,12,6,SOFT);rr(P+26,yy+42,Math.max(12,(W-2*P-52)*x.q/mx),12,6,col);yy+=70});
+    if(L.length>10)txt(`+${L.length-10} produk lain`,P+26,yy+16,400,20,MUT);
+    y=yy+(L.length>10?40:20)};
+  bars('Penjualan per produk',D.gj,A);
+  bars('Pemakaian per produk',D.gp,B);
+  bars('Barang masuk',D.gn,G2);
+  sec('Stok saat ini');
+  rr(P,y,W-2*P,96+(D.low.length?44+Math.min(D.low.length,12)*44:0),18,'#fff');
+  txt(`${D.act.length} produk aktif`,P+26,y+44,700,26,INK);txt('nilai modal '+rp(D.nilai),W-P-26,y+44,700,26,INK,'right');
+  txt('Nilai stok dihitung dari harga modal',P+26,y+78,400,20,MUT);
+  let yy=y+96;
+  if(D.low.length){txt('Perlu dibeli:',P+26,yy+30,800,24,'#c0392b');yy+=44;D.low.slice(0,12).forEach(i=>{txt('• '+i.nama,P+40,yy+28,600,23,INK,'left',620);txt(`sisa ${num(i.stok)} / min ${num(i.min)}`,W-P-26,yy+28,600,22,'#c0392b','right');yy+=44});}
+  y=yy+40;
+  txt('Dibuat dengan aplikasi Stok Obat Herbal',W/2,y+10,400,20,MUT,'center');
+  return y+50;
+}
+async function repImg(){
+  try{await document.fonts.ready}catch(e){}
+  const c=document.createElement('canvas'),h=drawRep(rep.D,c,6000),c2=document.createElement('canvas');drawRep(rep.D,c2,h);
+  return new Promise(r=>c2.toBlob(b=>r(b),'image/png'));
+}
+let rMode='txt',rBlob=null;
+const rSet=async m=>{rMode=m;document.querySelectorAll('#rSeg button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));
+  $('#rTxt').style.display=m==='txt'?'block':'none';$('#rImgW').style.display=$('#rImgHint').style.display=m==='img'?'block':'none';
+  $('#rWa').style.display=m==='txt'?'flex':'none';$('#rCopy').style.display=m==='txt'?'':'none';
+  $('#rShare').textContent=m==='img'?'Bagikan foto':'Bagikan';
+  if(m==='img'&&!rBlob){$('#rImg').removeAttribute('src');rBlob=await repImg();$('#rImg').src=URL.createObjectURL(rBlob)}};
+$('#rSeg').onclick=e=>{const b=e.target.closest('button');if(b)rSet(b.dataset.m)};
+const shareFile=async(blob,name,type,title)=>{
+  try{const f=new File([blob],name,{type});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title});return}}catch(e){if(e.name==='AbortError')return}
+  try{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();toast('File diunduh — cek folder Download')}catch(e){toast('Tekan lama gambar untuk menyimpan')}};
+$('#rOpen').onclick=()=>{rep=buildRep($('#rMon').value);rBlob=null;rSet('txt');$('#rTitle').textContent=rep.title;$('#rTxt').textContent=rep.text;$('#rWa').href='https://wa.me/?text='+encodeURIComponent(rep.text);$('#rDlg').classList.add('on')};
 $('#rClose').onclick=()=>$('#rDlg').classList.remove('on');
 $('#rCopy').onclick=()=>copy(rep.text,'Laporan disalin — tinggal tempel');
-$('#rShare').onclick=async()=>{if(navigator.share){try{await navigator.share({title:rep.title,text:rep.text});return}catch(e){if(e.name==='AbortError')return}}copy(rep.text,'Berbagi tidak didukung — laporan disalin, tempel di WhatsApp');};
+$('#rShare').onclick=async()=>{if(rMode==='img'){if(!rBlob)rBlob=await repImg();return shareFile(rBlob,rep.file.replace('.csv','.png'),'image/png',rep.title)}if(navigator.share){try{await navigator.share({title:rep.title,text:rep.text});return}catch(e){if(e.name==='AbortError')return}}copy(rep.text,'Berbagi tidak didukung — laporan disalin, tempel di WhatsApp');};
 $('#rCsv').onclick=async()=>{const blob=new Blob(['\ufeff'+rep.csv],{type:'text/csv'});
   try{const file=new File([blob],rep.file,{type:'text/csv'});if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:rep.title});return}}catch(e){if(e.name==='AbortError')return}
   try{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=rep.file;document.body.appendChild(a);a.click();a.remove();toast('File CSV diunduh')}catch(e){copy(rep.csv,'Isi CSV disalin')}};
